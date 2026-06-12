@@ -99,7 +99,7 @@ Tabelas de usuários/orgs/assinaturas: spec 040. Embeddings: spec 060. Mapeament
 
 - `pnpm` workspace + Next.js App Router com TypeScript estrito, Tailwind, shadcn/ui inicializados.
 - `pipelines/` com Dagster mínimo (um asset "hello" + `uv run dagster dev` funcionando).
-- Postgres 16+ com pgvector sobe localmente via Docker Compose (mesma imagem que irá ao VPS); ferramenta de migração SQL definida no início (⚠️ DECIDIR: dbmate, golang-migrate, Alembic ou Drizzle Kit — critério: SQL puro versionado, rollback simples, operável por fundador solo; registrar a escolha aqui); migração acima aplicável com `pnpm db:migrate`; RLS habilitado por padrão em todas as tabelas (políticas reais na spec 040 — até lá, acesso só pela role dedicada da aplicação).
+- Postgres 16+ com pgvector sobe localmente via Docker Compose (mesma imagem que irá ao VPS); ferramenta de migração SQL: ✅ RESOLVIDO (12/06/2026) **dbmate v2.33.0** — ver seção Resoluções; `pnpm db:migrate` = `dbmate up`; RLS habilitado por padrão em todas as tabelas (políticas reais na spec 040 — até lá, acesso só pela role dedicada da aplicação).
 - CI (GitHub Actions): lint, typecheck, `vitest`, `pytest` em PRs.
 - `.env.example` com as variáveis do CLAUDE.md.
 - `infra/`: Docker Compose para o VPS Hetzner com serviços `db` (Postgres + pgvector, volume persistente), `dagster` e `web`, mais os Dockerfiles correspondentes (deploy detalhado é tarefa do `devops-engineer`).
@@ -113,5 +113,29 @@ Tabelas de usuários/orgs/assinaturas: spec 040. Embeddings: spec 060. Mapeament
 
 ## Riscos / verificar antes de codar
 
-- ⚠️ VERIFICAR: campos exatos do eForms necessários para preencher `deadline_at`/`procedure_type` (mapear no Swagger/eForms SDK na spec 010 — aqui basta deixar os campos nullable).
-- ⚠️ VERIFICAR: estratégia de geração de tipos compartilhados (zod→pydantic via codegen vs. manutenção manual). Decidir no início e registrar aqui.
+- ✅ RESOLVIDO (12/06/2026): campos eForms para `deadline_at`/`procedure_type` — ver detalhes completos na spec 010; aqui, manter os campos nullable como planejado.
+- ✅ RESOLVIDO (12/06/2026): estratégia de tipos compartilhados — espelho manual zod + pydantic; ver seção Resoluções abaixo.
+
+## Resoluções de verificação (12/06/2026)
+
+### Ferramenta de migração SQL
+- **Item:** ⚠️ DECIDIR — dbmate, golang-migrate, Alembic ou Drizzle Kit
+- **Resolução:** **dbmate v2.33.0** (SQL puro, `-- migrate:up`/`-- migrate:down` num arquivo por migração; devDependency npm `dbmate`; `pnpm db:migrate` = `dbmate up`; lê `DATABASE_URL`; cria tabela `schema_migrations`; gera `schema.sql` para commitar). Convenção de nomeação: `db/migrations/<timestamp>_<nome>.sql`.
+- **Descartados:**
+  - `golang-migrate` — sem pacote npm, estado "dirty" requer resolução manual;
+  - `Alembic` — acopla a Python/ORM, separa o schema da linguagem principal;
+  - `Drizzle Kit` — orientado a codegen TS, inadequado para RLS manual.
+- **Fontes:** github.com/amacneil/dbmate · npmjs.com/package/dbmate
+- **Confiança:** alta
+
+### Tipos compartilhados (zod + pydantic)
+- **Item:** ⚠️ VERIFICAR — geração automática zod→pydantic vs. espelho manual
+- **Resolução:** **espelho manual com teste de contrato por fixtures duplas** (já era critério de aceite). Estrutura: `packages/shared/unified-tender.ts` (zod), `packages/shared/unified_tender.py` (pydantic), `packages/shared/fixtures/tender_ted_sample.json` e `tender_pncp_sample.json`; teste vitest chama `.parse()` e pytest chama `.model_validate()` nas mesmas fixtures. Codegen adiado — reavaliar se o schema passar de ~50 campos.
+- **Não usar:** `z.fromJSONSchema()` (experimental/instável).
+- **Fontes:** zod.dev/json-schema · pypi.org/project/datamodel-code-generator
+- **Confiança:** alta
+
+### Campos eForms para deadline_at / procedure_type / valor
+- **Item:** ⚠️ VERIFICAR — campos corretos do eForms
+- **Resolução:** verificado via Search API v3 — detalhes registrados na spec 010 (campos achatados da API cobrem ambos os schemas eForms e legado). Aqui, manter `deadline_at`, `procedure_type`, `value_amount` nullable como planejado.
+- **Confiança:** alta (ver spec 010 para mapeamento completo)

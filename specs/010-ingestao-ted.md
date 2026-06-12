@@ -38,6 +38,75 @@ Asset Dagster que ingere diariamente os avisos do TED relevantes ao produto, nor
 
 ## Riscos / verificar antes de codar
 
-- ⚠️ VERIFICAR no Swagger: sintaxe exata da expert query para "publication date = X AND notice type IN (...)" e os nomes de campos retornáveis (a doc oficial é a fonte; não confiar em exemplos de blog).
-- ⚠️ VERIFICAR: limites de paginação/tamanho de resposta do `/v3/notices/search` e rate limits publicados; calibrar backoff.
-- ⚠️ VERIFICAR: no eForms, campo(s) corretos para valor estimado e para o prazo de submissão (há mais de um conceito de data) — validar com 20 avisos reais contra a página pública do TED antes de fixar o mapeamento.
+- ✅ RESOLVIDO (12/06/2026): sintaxe da expert query, campos retornáveis, limites de paginação, rate limits — ver seção Resoluções.
+- ✅ RESOLVIDO (12/06/2026): campos eForms para valor estimado e prazo de submissão — mapeamento completo na seção Resoluções.
+
+## Resoluções de verificação (12/06/2026)
+
+### Campos da Search API v3 (`POST https://api.ted.europa.eu/v3/notices/search`)
+
+Verificado por chamadas anônimas reais à API em 12/06/2026 + docs.ted.europa.eu.
+
+**Deadline de propostas:**
+- eForms: `deadline-receipt-tender-date-lot` + `deadline-receipt-tender-time-lot` (arrays por lote, ISO 8601 com timezone).
+- Legado: `DT` (datetime completo).
+- **ARMADILHA crítica:** `deadline-date-lot` e `deadline` **NÃO** são prazos de proposta — correspondem a `cac:AdditionalInformationRequestPeriod` (pedido de informações adicionais). Usar os campos acima; `deadline_at = null` quando ambos ausentes.
+- **Item:** ⚠️ VERIFICAR campo correto de deadline → ✅ RESOLVIDO (12/06/2026)
+
+**Tipo de procedimento:**
+- Campo: `procedure-type` (cobre ambos os schemas; valores: `open`, `restricted`, `negotiated-with-prior-pub`, `comp-dialogue`, `innovation`…).
+- **Item:** ⚠️ VERIFICAR campo correto de procedure_type → ✅ RESOLVIDO (12/06/2026)
+
+**Valor estimado:**
+- eForms: `estimated-value-proc` + `estimated-value-cur-proc` (decimal string); por lote: `estimated-value-lot`.
+- Legado: `TV` + `TV_CUR` (inteiro arredondado → normalizar para `Decimal`).
+- **Item:** ⚠️ VERIFICAR campo correto de valor estimado → ✅ RESOLVIDO (12/06/2026)
+
+**Comprador:**
+- `buyer-name` (dict multilingual, chaves ISO 639-3, ex. `{"eng": [...]}`).
+- `buyer-country` (ISO 3166-1 alpha-3 → converter para alpha-2 para `buyer_country char(2)` no modelo).
+
+**CPV:**
+- `classification-cpv` (array, pode ter duplicatas entre lotes → dedup).
+- Granular por lote (eForms): `BT-262-Lot` / `BT-263-Lot`.
+
+**Publicação e identificação:**
+- `publication-date`; chave natural: `publication-number` (formato `{n}-{ano}`).
+- `notice-type` (ex.: `cn-standard`, `can-standard`, `cn-social`, `can-social`, `can-desg`, `can-modif`…); `form-type`.
+- `notice-identifier` (UUID, só eForms).
+
+### Sintaxe da expert query
+
+Confirmada por chamadas reais. Operadores: `AND OR NOT = ~ IN (v1 v2) > >= < <=`; range: `campo = (X <> Y)`; datas em `AAAAMMDD`.
+
+Exemplo validado (retornou 3.529 avisos em 11/06/2026):
+```
+publication-date=20260611 AND notice-type IN (cn-standard cn-social can-standard can-social can-desg can-modif)
+```
+
+### Paginação
+
+- `limit` máximo: **250** (não maior).
+- `paginationMode: "PAGE_NUMBER"` limitado a `page × limit ≤ 15.000`; usar **`"ITERATION"` com `iterationNextToken`** para ingestão (sem limite de registros).
+- **`scope: "ALL"` obrigatório** — `ACTIVE` retorna vazio silenciosamente para datas passadas e perde CANs.
+- **Item:** ⚠️ VERIFICAR limites de paginação → ✅ RESOLVIDO (12/06/2026)
+
+### Rate limits
+
+Não documentado formalmente para a Search API. Fair use do portal: ~700 req/min. Conservador para o pipeline: **2 req/s**, backoff exponencial com jitter, User-Agent identificável com e-mail de contato.
+- **Item:** ⚠️ VERIFICAR rate limits → ✅ RESOLVIDO (12/06/2026)
+
+### Bulk download (backfill)
+
+- URL diária: `https://ted.europa.eu/packages/daily/YYYYNNNNN` (NNNNN = nº da edição OJ S, sequencial — **NÃO** é data diretamente).
+- URL mensal: `/packages/monthly/YYYY-M`; tar.gz com XMLs individuais (nome = publication-number zero-padded), sem login.
+- **Atenção:** o nº OJ S não mapeia trivialmente para data. Para backfill, **preferir a Search API em modo ITERATION com filtro `publication-date`** — mais simples e sem ambiguidade de numeração.
+
+### Volume real medido
+
+~3.500 avisos CN+CAN/dia (medido em 11/06/2026) → ~14 chamadas ITERATION/dia (250 por chamada).
+
+### Fontes
+- docs.ted.europa.eu (API v3 reference)
+- Chamadas anônimas reais à API em 12/06/2026
+- **Confiança:** alta

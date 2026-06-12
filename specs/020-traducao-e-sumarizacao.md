@@ -8,12 +8,12 @@ O cerne da proposta de valor transfronteiriça: um europeu lê um pregão brasil
 
 ## Detalhes técnicos
 
-- **Modelo:** DeepSeek via OpenRouter — slug indicado pelo fundador: `deepseek/deepseek-v4-pro`. ⚠️ VERIFICAR (bloqueante para a primeira chamada): slug exato, preço por Mtok (input/output), janela de contexto e rate limits na página do modelo em openrouter.ai — o modelo é posterior ao conhecimento de quem redigiu esta spec; nenhum número de custo deve ser assumido sem essa verificação, e os valores verificados devem ser registrados aqui.
+- **Modelo:** DeepSeek via OpenRouter — slug `deepseek/deepseek-v4-pro`. ✅ RESOLVIDO (12/06/2026): slug confirmado. Preço: $0,435/1M tokens input, $0,870/1M output. Contexto: 1,05M tokens. Fallback recomendado: `deepseek/deepseek-v4-flash` ($0,098/$0,196, mesmo contexto). Ver seção Resoluções para detalhes.
 - **Cliente:** API do OpenRouter (formato compatível com Chat Completions). Modelo, fallback e parâmetros vêm de env (`OPENROUTER_API_KEY`, `LLM_MODEL`, `LLM_MODEL_FALLBACK`) — trocar de modelo não pode exigir mudança de código.
-- **Economia:** os descontos de Batch API/prompt caching da Anthropic não se aplicam aqui. A economia vem de: (a) cache próprio por (tender, idioma) — resumo gerado nunca é regerado; (b) dedup entre clientes; (c) prompts enxutos. ⚠️ VERIFICAR se o OpenRouter/provedor expõe cache de prompt ou desconto de lote para este modelo; se sim, registrar e usar.
+- **Economia:** os descontos de Batch API/prompt caching da Anthropic não se aplicam aqui. A economia vem de: (a) cache próprio por (tender, idioma) — resumo gerado nunca é regerado; (b) dedup entre clientes; (c) prompts enxutos. ✅ RESOLVIDO (12/06/2026): prompt caching via OpenRouter/DeepSeek: 60–80% possível mas não garantido por provedor — não contar no budget; desconto de lote não disponível para este modelo.
 - **Fallback de fidelidade literal:** DeepL API Pro — US$5,49/mês + US$25/1M caracteres. Usar a **Text API** (o mínimo de 50.000 caracteres por arquivo aplica-se só à Document API).
 - **Fallback de disponibilidade:** segundo modelo no OpenRouter (`LLM_MODEL_FALLBACK`) como rota de contingência para indisponibilidade do principal.
-- Volume MVP estimado: ~200 resumos novos/dia ≈ 6.000/mês. Custo mensal: recalcular com o preço verificado do modelo (a estimativa anterior de ~US$42/mês baseava-se em outro modelo e foi descartada).
+- Volume MVP estimado: ~200 resumos novos/dia ≈ 6.000/mês. Custo mensal estimado com preços verificados: ~$16,70/mês (Pro, ~2k tokens in/600 out por resumo). Reavaliar preço em ~30 dias antes do go-live (preço de lançamento pode ser promocional).
 
 ## Requisitos funcionais
 
@@ -47,7 +47,52 @@ O cerne da proposta de valor transfronteiriça: um europeu lê um pregão brasil
 
 ## Riscos / verificar antes de codar
 
-- ⚠️ VERIFICAR (bloqueante): slug `deepseek/deepseek-v4-pro`, preço, janela de contexto e rate limits em openrouter.ai/models; registrar os números nesta spec antes da primeira chamada.
-- ⚠️ VERIFICAR: suporte do modelo a saída JSON estruturada confiável (json mode / structured outputs via OpenRouter); se fraco, compensar reforçando a validação de schema + retry corretivo (item 4) e considerar o fallback.
-- ⚠️ VERIFICAR: qualidade do modelo escolhido em editais BR longos/escaneados — se insuficiente, testar enviar só seções extraídas (objeto/habilitação/prazos via Docling) em vez do documento inteiro e/ou acionar `LLM_MODEL_FALLBACK`; registrar a decisão.
+- ✅ RESOLVIDO (12/06/2026): slug, preço, contexto e rate limits — ver seção Resoluções.
+- ✅ RESOLVIDO (12/06/2026): suporte a JSON mode — confirmado (`json_object`); `json_schema` strict NÃO confirmado — usar validação zod/pydantic + retry corretivo no cliente.
+- ⚠️ ADIADO (12/06/2026): qualidade em editais BR longos/escaneados — validar com 20 tenders reais (critério de aceite 1) antes de fixar a decisão de segmentação via Docling.
 - Decisão em aberto: quando usar DeepL em vez do LLM (proposta: apenas para tradução literal de trechos exibidos lado a lado com o original, se essa feature for construída).
+
+## Resoluções de verificação (12/06/2026)
+
+Verificado em openrouter.ai em 12/06/2026.
+
+### Slug e preços do modelo principal
+
+- **Slug:** `deepseek/deepseek-v4-pro` ✅ confirmado.
+- **Preço:** $0,435/1M tokens input · $0,870/1M tokens output.
+- **Contexto:** 1,05M tokens.
+- **Nota:** preço aparentemente promocional de lançamento — **reavaliar ~30 dias antes do go-live**.
+- **Item:** ⚠️ VERIFICAR slug e preço → ✅ RESOLVIDO (12/06/2026)
+
+### Fallback recomendado
+
+`deepseek/deepseek-v4-flash`: $0,098/1M input · $0,196/1M output · mesmo contexto. Configurar como `LLM_MODEL_FALLBACK`.
+
+### Custo estimado por resumo
+
+~2.000 tokens input / 600 tokens output (estimativa): V4 Pro ~$0,00139/resumo; Flash ~$0,00031/resumo.
+Volume MVP 6.000 resumos/mês com Pro: ~**$16,70/mês**. Meta de custo unitário a fixar como critério de aceite 3.
+
+### JSON mode
+
+`response_format: { type: "json_object" }` confirmado em ambos os modelos. Requisito: incluir a palavra "json" no prompt (obrigatório para ativar o modo).
+
+`json_schema` strict (structured outputs) **NÃO confirmado** para DeepSeek via OpenRouter. Estratégia: usar `json_object` + validação zod/pydantic no cliente + retry corretivo se schema inválido.
+- **Item:** ⚠️ VERIFICAR JSON mode → ✅ RESOLVIDO (12/06/2026)
+
+### Fallback no OpenRouter
+
+Parâmetro `models: ["deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-flash"]` no Chat Completions (tenta em ordem; billing pelo modelo executado). **Não combinar** com endpoint `fallbacks` (Anthropic-style, incompatível).
+
+### Rate limits no OpenRouter
+
+Não publicados para contas pagas. Verificar dinamicamente via `GET https://openrouter.ai/api/v1/key`. Backoff desde o primeiro 429; começar com ≤10 chamadas concorrentes.
+- **Item:** ⚠️ VERIFICAR rate limits → ✅ RESOLVIDO (12/06/2026): não publicados, verificar dinamicamente.
+
+### Prompt caching
+
+60–80% de cache hit possível mas não garantido por provedor. **Não incluir no budget de custo** — tratar como bônus se ocorrer.
+
+### Fontes
+- openrouter.ai (página do modelo, verificação direta em 12/06/2026)
+- **Confiança:** alta (preços sujeitos a revisão pré-go-live)

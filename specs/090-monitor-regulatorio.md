@@ -26,5 +26,69 @@ O acordo vive instabilidade jurídica: iTA em aplicação provisória desde 01/0
 
 ## Riscos / verificar antes de codar
 
-- ⚠️ VERIFICAR: feeds/RSS oficiais (Curia, EUR-Lex, Consilium) e termos de uso de scraping de cada fonte.
+- ✅ RESOLVIDO (12/06/2026): feeds/RSS oficiais e termos de uso — ver seção Resoluções.
 - Manter o esforço baixo é requisito: se a coleta automática ficar frágil, o fallback aceitável é 100% curadoria manual semanal (15 min) — o valor está na confiabilidade, não na automação.
+
+## Resoluções de verificação (12/06/2026)
+
+Feeds testados ao vivo em 12/06/2026 onde indicado.
+
+### EUR-Lex RSS (funcionando, sem login)
+
+Feeds predefinidos, acessíveis anonimamente:
+- OJ L: `https://eur-lex.europa.eu/EN/display-feed.rss?rssId=222`
+- OJ C: `rssId=221`
+- Legislação PE+Conselho: `rssId=162`
+- Jurisprudência TJUE: `rssId=163`
+
+Filtro por tema: só pós-fetch (keyword "Mercosur"/"Mercosul" no título) **ou** feed personalizado com conta EU Login gratuita (busca salva → RSS).
+
+`robots.txt` EUR-Lex: `Crawl-delay: 10s`; RSS e webservice explicitamente permitidos.
+**Cadência:** 1×/dia.
+
+### CURIA RSS (funcionando)
+
+`https://curia.europa.eu/site/rss.jsp?lang=en&secondLang=fr` — feed geral, sem filtro por caso. Aplicar keyword filter no cliente.
+
+Número do caso da Opinion sobre o acordo ainda não público → verificação semanal no InfoCuria até aparecer.
+**Cadência:** 2×/semana.
+
+### Consilium (bloqueado — HTTP 403)
+
+`/press`, `/rss`, newsroom bloqueiam automação com HTTP 403. **Não usar diretamente.**
+
+Proxy: atos formais do Conselho chegam via EUR-Lex `rssId=162`; press releases políticos → curadoria manual semanal.
+**Confiança:** média.
+
+### DG Trade RSS (funcionando)
+
+`https://policy.trade.ec.europa.eu/node/2/rss_en`
+
+O parâmetro `topic[0]=mercosur` **NÃO filtra corretamente** o RSS → usar feed geral + keyword filter.
+**Cadência:** 2×/semana.
+
+### Lado BR
+
+| Fonte | Status | URL | Cadência |
+|---|---|---|---|
+| MDIC | Sem RSS (frágil) | fetch+diff manual | 1×/semana |
+| Itamaraty Concórdia | OAuth não documentado (acordo = ID 6283) | — | Adiado |
+| Agência Brasil EBC | RSS funcionando ✅ | agenciabrasil.ebc.com.br/rss/internacional/feed.xml e /economia/ | 3×/semana |
+| Senado Federal | RSS funcionando ✅ | www12.senado.leg.br/noticias/rss | 2×/semana |
+
+Agência Brasil e Senado: keyword filter "Mercosul".
+
+### Bônus: Parlamento Europeu — Comissão INTA
+
+`https://www.europarl.europa.eu/rss/committee/inta/en.xml` (funcionando, testado).
+**Cadência:** 2×/semana.
+
+### Eventos seed para a timeline (critério de aceite 1)
+
+- 21/01/2026 — Referência TJUE pelo Parlamento Europeu (moção B10-0060/2026).
+- 01/05/2026 — Entrada em vigor provisória do iTA (Notice 2026/868, OJ L 15/04/2026).
+
+### Fontes
+- Feeds testados ao vivo em 12/06/2026
+- EUR-Lex robots.txt verificado
+- **Confiança:** alta (feeds funcionando) / média (Consilium)

@@ -27,5 +27,27 @@ Entregar diariamente (Starter+) ou semanalmente (Free) um digest por e-mail com 
 
 ## Riscos / verificar antes de codar
 
-- ⚠️ VERIFICAR/DECIDIR (bloqueante): provedor de e-mail transacional (ex.: Resend, Postmark, SES). Critérios: deliverability, webhooks de bounce, preço no volume projetado (centenas/dia no MVP), região UE se possível. Registrar decisão aqui e no CLAUDE.md.
+- ✅ RESOLVIDO (12/06/2026): provedor de e-mail transacional — **Resend** (plano Pro+, sending region UE). Ver seção Resoluções.
 - Deliverability é risco de produto nº1 deste spec: aquecer domínio, começar com volume baixo, monitorar bounce/spam rate desde o dia 1.
+
+## Resoluções de verificação (12/06/2026)
+
+### Provedor de e-mail: Resend
+
+- **Decisão:** ✅ **Resend** (12/06/2026).
+- **Sending region UE:** Ireland (eu-west-1) disponível no plano Pro+.
+- **SDKs oficiais:** TypeScript (`resend`) e Python (`resend`).
+- **Webhooks:** bounce / complaint / delivery → endpoint `/api/webhooks/email` + tabela de supressão.
+- **Preço:** $20/mês para 50.000 e-mails (Pro).
+- **Rate limit da API:** 5 req/s → throttling obrigatório no job `send_digests`.
+- **List-Unsubscribe:** nativo.
+- **Ressalva GDPR:** metadados de conta ficam nos EUA (SCCs + DPA cobrem GDPR para B2B); full EU residency disponível apenas com SES/Brevo — adiável para contrato Enterprise que exigir.
+- **Item:** ⚠️ VERIFICAR/DECIDIR provedor → ✅ RESOLVIDO (12/06/2026)
+
+**Descartados:**
+- Postmark — sem infraestrutura UE, mais caro.
+- SES — ~10× mais barato em escala, mas operação manual demais para fundador solo; revisar acima de ~100k e-mails/mês na Fase 2.
+
+### Fontes
+- resend.com/pricing · resend.com/docs/dashboard/domains/regions · resend.com/security/gdpr
+- **Confiança:** alta

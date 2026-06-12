@@ -24,7 +24,7 @@ Anual = 2 meses grátis (~−17%). **Trial de 14 dias sem cartão** nos tiers pa
 
 ## Requisitos funcionais
 
-1. **Auth self-hosted:** magic link por e-mail + Google OAuth, com sessões persistidas no Postgres. ⚠️ DECIDIR a biblioteca (candidatas: Auth.js/NextAuth ou Better Auth — critérios: magic link e OAuth prontos, adapter Postgres, manutenção ativa; registrar a escolha e a versão aqui). Modelo: `organizations` (1+ usuários) → `org_members` (papéis: owner, member) → recursos (buscas, watchlists, perfis) pertencem à organização.
+1. **Auth self-hosted:** magic link por e-mail + Google OAuth, com sessões persistidas no Postgres. ✅ RESOLVIDO (12/06/2026): biblioteca **Better Auth v1.6.18** — ver seção Resoluções. Modelo: `organizations` (1+ usuários) → `org_members` (papéis: owner, member) → recursos (buscas, watchlists, perfis) pertencem à organização.
 2. **Isolamento por organização (inegociável):** membro só lê/escreve dados da própria org. Implementação preferida: RLS no Postgres com contexto de sessão por request (ex.: `SET LOCAL app.org_id = ...` definido pela camada de dados após autenticar); alternativa mínima aceitável: escopo obrigatório por org em toda query da camada de dados. Decidir, registrar aqui e cobrir com o teste de isolamento. Tabelas de dados públicos (`tenders`, `tender_summaries`…) são leitura autenticada com limites aplicados na camada de aplicação.
 3. **Stripe:** produtos/preços para os 3 tiers pagos × (mensal, anual); Checkout para assinar; Customer Portal para trocar plano/cartão/cancelar; webhooks (`checkout.session.completed`, `customer.subscription.updated/deleted`, `invoice.payment_failed`) atualizam `subscriptions` (org_id, tier, status, period_end). Webhook idempotente e verificado por assinatura.
 4. **Gating central:** módulo único `entitlements` (TS) que responde `can(org, feature)` e `limit(org, resource)` lendo a tabela acima — **nenhuma checagem de tier espalhada hardcoded**. Espelho mínimo em Python para os jobs (digests).
@@ -44,5 +44,34 @@ Anual = 2 meses grátis (~−17%). **Trial de 14 dias sem cartão** nos tiers pa
 
 - Auth self-hosted transfere a responsabilidade de segurança (fluxo de magic link, expiração de tokens, sessões, CSRF) integralmente ao projeto: usar os defaults da biblioteca escolhida, **nunca** implementar primitivas criptográficas próprias; revisar o fluxo contra uma checklist básica (ex.: OWASP ASVS, seções de autenticação/sessão) antes do lançamento.
 
-- ⚠️ VERIFICAR: requisitos de faturamento/IVA para vender SaaS da estrutura do fundador (PT/UE) a clientes UE e BR — configurar Stripe Tax adequadamente; isto é questão fiscal a confirmar com contador, não decidir no código.
+- ✅ RESOLVIDO (12/06/2026): biblioteca de auth — Better Auth v1.6.18; ver seção Resoluções.
+- ⚠️ ADIADO (12/06/2026): requisitos de faturamento/IVA — questão fiscal a resolver com contador; não bloqueia Stripe Checkout em test mode; registrar antes do go-live de cobrança real.
 - Decisão em aberto: preço em BRL para clientes brasileiros (conversão ~R$290/590/1.190 nos relatórios) — lançar só EUR no MVP e registrar a decisão.
+
+## Resoluções de verificação (12/06/2026)
+
+### Biblioteca de auth: Better Auth v1.6.18
+
+- **Decisão:** ✅ **Better Auth v1.6.18** (12/06/2026).
+- **Razões:**
+  - Magic link (`magicLink` plugin) e Google OAuth nativos.
+  - Sessões em Postgres via `pg` Pool direto (Kysely interno, sem ORM adicional).
+  - Plugin `organization` built-in — tabelas `organization` / `member` / `invitation` + `session.activeOrganizationId` → fonte natural do `SET LOCAL app.org_id` para RLS.
+  - Auth.js/NextAuth entrou em modo manutenção e foi transferido à equipe Better Auth (github.com/nextauthjs/next-auth/discussions/13252).
+- **Pacotes:** `better-auth`, `pg`, `@types/pg`.
+- **Secret:** usar `secret: process.env.AUTH_SECRET` — **NÃO** criar `BETTER_AUTH_SECRET` separado.
+- **Tabelas core** (gerar via `npx auth migrate`, versionar o SQL em `db/`): `user`, `session`, `account`, `verification` + `organization`, `member`, `invitation`.
+- **Handler:** `/api/auth/[...all]/route.ts` com `toNextJsHandler`.
+- **Gotchas conhecidos:**
+  - `nextCookies()` deve ser o **último** plugin na lista.
+  - Issues #1054 / #2434 sobre middleware vs. Server Actions → testar fluxo de sign-in cedo no desenvolvimento.
+- **Item:** ⚠️ DECIDIR biblioteca de auth → ✅ RESOLVIDO (12/06/2026)
+
+### IVA / faturamento
+
+- **Item:** ⚠️ VERIFICAR requisitos IVA → ⚠️ ADIADO (12/06/2026): questão fiscal a confirmar com contador antes do go-live de cobrança real; não bloqueia implementação em test mode.
+
+### Fontes
+- better-auth.com/docs (verificação direta em 12/06/2026)
+- github.com/nextauthjs/next-auth/discussions/13252
+- **Confiança:** alta

@@ -40,4 +40,21 @@ App web sóbrio e rápido, B2B, bilíngue (PT/EN), onde o usuário busca tenders
 ## Riscos / verificar antes de codar
 
 - ✅ Decisão registrada (jun/2026): hospedagem **self-hosted no VPS Hetzner** — Next.js em container Docker (build `output: 'standalone'`) atrás do reverse proxy definido em `infra/`; assets estáticos servidos pelo proxy.
-- ⚠️ VERIFICAR: fonte do autocomplete de CPV (lista oficial ~9.000 códigos multilíngue) — baixar do Publications Office e versionar em `packages/shared`.
+- ✅ RESOLVIDO (12/06/2026): fonte do autocomplete de CPV — ver seção Resoluções.
+
+## Resoluções de verificação (12/06/2026)
+
+### Fonte do autocomplete de CPV
+
+- **Item:** ⚠️ VERIFICAR fonte da lista de CPV → ✅ RESOLVIDO (12/06/2026)
+- **Fonte oficial:** XML TED/SIMAP — `https://ted.europa.eu/documents/d/ted/cpv_2008_xml` (ZIP ~2,5 MB contendo `cpv_2008.xml`).
+- **Conteúdo:** 9.454 códigos principais + 903 suplementares, em 23 idiomas (PT e EN 100% preenchidos).
+- **Versão vigente:** CPV 2008 (Reg. (CE) 213/2008) — é o único ativo. (Revisão contratada pela Comissão mas nenhum novo regulamento publicado até 12/06/2026.)
+- **Licença:** conservadora — CC BY 4.0 com atribuição: `"CPV 2008 — © Publications Office of the EU / TED (SIMAP)"`.
+- **Estratégia de uso:**
+  - Gerar `packages/shared/data/cpv-2008-pt-en.json` (~889 KB minificado, formato `[{code, en, pt}]`).
+  - Gerar `packages/shared/data/cpv-meta.json` (version, regulation, source, generated, license).
+  - Script de geração versionado no repo (para regenerar quando/se um novo CPV for publicado).
+  - Autocomplete: rota API com busca server-side **ou** índice em memória no cliente (decisão no momento da implementação).
+- **Fonte verificada:** arquivo baixado e inspecionado diretamente em 12/06/2026.
+- **Confiança:** alta
