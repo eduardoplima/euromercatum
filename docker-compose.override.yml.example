@@ -1,0 +1,33 @@
+# OPTIONAL: persist the local dev database on the external SSD.
+#
+# Why this is an example and not the default:
+# This machine runs Docker via colima, whose Linux VM only mounts $HOME by
+# default (mounts: [] in ~/.colima/default/colima.yaml). The external SSD at
+# /Volumes/PortableSSD is NOT visible inside the VM, so a bind mount to it would
+# silently write into the VM (empty, non-persistent) instead of the SSD.
+#
+# To actually persist on the external SSD:
+#
+#   1. Expose the SSD to the colima VM (one-time, edits the shared default VM):
+#        colima stop
+#        # add this under `mounts:` in ~/.colima/default/colima.yaml
+#        #   - location: /Volumes/PortableSSD
+#        #     writable: true
+#        colima start
+#      Verify: colima ssh -- ls /Volumes/PortableSSD
+#
+#   2. Create the data dir on the SSD:
+#        mkdir -p /Volumes/PortableSSD/euromercatum/pgdata
+#
+#   3. Enable this override:
+#        cp docker-compose.override.yml.example docker-compose.override.yml
+#        docker compose down && docker compose up -d
+#      (docker compose auto-merges docker-compose.override.yml)
+#
+# Note: on the VPS Hetzner the persistent volume is configured separately in
+# infra/ (devops-engineer); this override is for local dev only.
+
+services:
+  db:
+    volumes:
+      - /Volumes/PortableSSD/euromercatum/pgdata:/var/lib/postgresql/data

@@ -7,7 +7,13 @@
     "build": "pnpm --filter web build",
     "test": "pnpm --filter web test",
     "lint": "pnpm --filter web lint",
-    "typecheck": "pnpm --filter web typecheck"
+    "typecheck": "pnpm --filter web typecheck",
+    "db:migrate": "dbmate up",
+    "db:rollback": "dbmate rollback",
+    "db:new": "dbmate new"
+  },
+  "devDependencies": {
+    "dbmate": "^2.33.0"
   },
   "engines": {
     "node": ">=20",

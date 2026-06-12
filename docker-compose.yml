@@ -1,0 +1,31 @@
+# Local development Postgres for Euromercatum.
+# Same image family (pgvector/pgvector:pg16) that will run on the VPS Hetzner.
+#
+# Storage: this base file uses a named Docker volume (pgdata) so that
+# `docker compose up` works on any machine out of the box. The founder's
+# preference is to persist on an external disk; to do that, copy
+# docker-compose.override.yml.example -> docker-compose.override.yml and follow
+# the instructions in that file (it bind-mounts /Volumes/PortableSSD/...).
+# Docker Compose auto-merges a docker-compose.override.yml when present.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: euromercatum-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: euromercatum
+      POSTGRES_PASSWORD: euromercatum
+      POSTGRES_DB: euromercatum
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U euromercatum -d euromercatum"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
