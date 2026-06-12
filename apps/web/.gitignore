@@ -1,2 +1,0 @@
-# Allow src/lib which is excluded by root .gitignore Python pattern
-!src/lib/
