@@ -12,6 +12,9 @@ dependencies = [
 dev = [
     "pytest>=8.3",
     "ruff>=0.9",
+    # Explicit (also transitive via Dagster): the shared UnifiedTender mirror in
+    # ../packages/shared depends on it and is exercised by pytest (spec 000-C).
+    "pydantic>=2.11,<3.0",
 ]
 
 [build-system]
@@ -25,7 +28,12 @@ packages = ["euromercatum_pipelines"]
 module_name = "euromercatum_pipelines.definitions"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+# `../packages/shared` holds the pydantic mirror of UnifiedTender and its
+# fixture contract test (spec 000-C). It is intentionally NOT a separate
+# installed package: a single module is simpler for a solo founder, so we add
+# its directory to pythonpath and collect its test alongside the pipeline tests.
+testpaths = ["tests", "../packages/shared"]
+pythonpath = ["../packages/shared"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 

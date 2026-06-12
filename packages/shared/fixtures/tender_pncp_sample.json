@@ -1,0 +1,53 @@
+{
+  "id": "a1d4e7b0-3c2f-4d8a-9b6e-1f0c2a4b6d8e",
+  "source": "PNCP",
+  "source_id": "00394460000141-1-000123/2026",
+  "source_url": "https://pncp.gov.br/app/editais/00394460000141/2026/123",
+  "title": null,
+  "description": "Aquisicao de equipamentos de informatica para a rede de ensino municipal.",
+  "buyer_name": "Prefeitura Municipal de Exemplo",
+  "buyer_tax_id": "00394460000141",
+  "buyer_country": "BR",
+  "buyer_region": "SP",
+  "procedure_type": "Pregao Eletronico",
+  "modality_code": 6,
+  "cpv_codes": [],
+  "catmat_codes": ["150420", "150419"],
+  "value_amount": null,
+  "value_currency": "BRL",
+  "value_is_secret": true,
+  "published_at": "2026-06-10T00:00:00Z",
+  "opening_at": "2026-06-20T13:00:00Z",
+  "deadline_at": "2026-06-20T14:00:00Z",
+  "status": "open",
+  "language": "pt",
+  "agreement_flag": "check",
+  "raw": {
+    "numeroControlePNCP": "00394460000141-1-000123/2026",
+    "objetoCompra": "Aquisicao de equipamentos de informatica para a rede de ensino municipal.",
+    "valorTotalEstimado": 0.0,
+    "valorTotalHomologado": null,
+    "dataPublicacaoPncp": "2026-06-10",
+    "dataAberturaProposta": "2026-06-20T13:00:00",
+    "dataEncerramentoProposta": "2026-06-20T14:00:00",
+    "modalidadeId": 6,
+    "modalidadeNome": "Pregao Eletronico",
+    "situacaoCompraId": 1,
+    "situacaoCompraNome": "Divulgada no PNCP",
+    "srp": false,
+    "orgaoEntidade": {
+      "cnpj": "00394460000141",
+      "razaoSocial": "Prefeitura Municipal de Exemplo",
+      "poderId": "E",
+      "esferaId": "M"
+    },
+    "unidadeOrgao": {
+      "ufSigla": "SP",
+      "municipioNome": "Exemplo",
+      "codigoIbge": "3500000"
+    },
+    "linkSistemaOrigem": "https://www.comprasnet.gov.br/exemplo"
+  },
+  "ingested_at": "2026-06-12T09:15:00Z",
+  "updated_at": "2026-06-12T09:15:00Z"
+}

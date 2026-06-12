@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
-    "test": "pnpm --filter web test",
-    "lint": "pnpm --filter web lint",
-    "typecheck": "pnpm --filter web typecheck",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
     "db:migrate": "dbmate up",
     "db:rollback": "dbmate rollback",
     "db:new": "dbmate new"
