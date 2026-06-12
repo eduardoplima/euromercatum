@@ -60,3 +60,24 @@ def test_rejects_non_three_letter_currency() -> None:
     broken["value_currency"] = "EURO"
     with pytest.raises(ValidationError):
         UnifiedTender.model_validate(broken)
+
+
+def test_rejects_naive_datetime_in_published_at() -> None:
+    broken = _load("tender_ted_sample.json")
+    broken["published_at"] = "2026-06-11T00:00:00"
+    with pytest.raises(ValidationError):
+        UnifiedTender.model_validate(broken)
+
+
+def test_rejects_value_amount_scientific_notation() -> None:
+    broken = _load("tender_ted_sample.json")
+    broken["value_amount"] = "1.2e5"
+    with pytest.raises(ValidationError):
+        UnifiedTender.model_validate(broken)
+
+
+def test_rejects_unknown_extra_field() -> None:
+    broken = _load("tender_ted_sample.json")
+    broken["unknown_extra_field"] = "should fail"
+    with pytest.raises(ValidationError):
+        UnifiedTender.model_validate(broken)

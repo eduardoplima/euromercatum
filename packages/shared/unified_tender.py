@@ -17,12 +17,12 @@ decimal string; pydantic coerces that string into ``Decimal`` losslessly.
 
 from __future__ import annotations
 
-from datetime import datetime
+import re
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 TenderSource = Literal["TED", "PNCP"]
 TenderStatus = Literal["open", "closed", "awarded", "cancelled", "unknown"]
@@ -70,9 +70,9 @@ class UnifiedTender(BaseModel):
     value_is_secret: bool
 
     # Timeline (UTC) ---------------------------------------------------------
-    published_at: datetime | None = None
-    opening_at: datetime | None = None
-    deadline_at: datetime | None = None
+    published_at: AwareDatetime | None = None
+    opening_at: AwareDatetime | None = None
+    deadline_at: AwareDatetime | None = None
 
     # State ------------------------------------------------------------------
     status: TenderStatus
@@ -81,5 +81,27 @@ class UnifiedTender(BaseModel):
 
     # Provenance -------------------------------------------------------------
     raw: dict[str, Any]
-    ingested_at: datetime
-    updated_at: datetime
+    ingested_at: AwareDatetime
+    updated_at: AwareDatetime
+
+    # Validators -------------------------------------------------------------
+    @field_validator("value_amount", mode="before")
+    @classmethod
+    def validate_value_amount_decimal_string(
+        cls, v: Any
+    ) -> Any:
+        """Reject decimal strings that don't match the same regex as the zod
+        schema (``/^-?\\d+(\\.\\d+)?$/``).  Decimal and None values are passed
+        through unchanged so internal pipeline code that already holds a
+        ``Decimal`` instance is not affected.
+        """
+        if v is None or isinstance(v, Decimal):
+            return v
+        if isinstance(v, str):
+            if not re.fullmatch(r"-?\d+(\.\d+)?", v):
+                raise ValueError(
+                    "value_amount must be a decimal string matching "
+                    "/^-?\\d+(\\.\\d+)?$/ (no scientific notation, no leading "
+                    "sign +, no trailing/leading dots)"
+                )
+        return v

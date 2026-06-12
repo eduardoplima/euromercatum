@@ -44,50 +44,52 @@ const isoCountry = z.string().length(2);
 const isoCurrency = z.string().length(3);
 const isoLanguage = z.string().length(2);
 
-export const UnifiedTender = z.object({
-  // Identity ----------------------------------------------------------------
-  id: z.string().uuid().nullable(),
-  source: z.enum(TENDER_SOURCES),
-  source_id: z.string().min(1),
-  source_url: z.string().nullable(),
+export const UnifiedTender = z
+  .object({
+    // Identity ----------------------------------------------------------------
+    id: z.string().uuid().nullable(),
+    source: z.enum(TENDER_SOURCES),
+    source_id: z.string().min(1),
+    source_url: z.string().nullable(),
 
-  // Descriptive -------------------------------------------------------------
-  title: z.string().nullable(),
-  description: z.string().nullable(),
+    // Descriptive -------------------------------------------------------------
+    title: z.string().nullable(),
+    description: z.string().nullable(),
 
-  // Buyer -------------------------------------------------------------------
-  buyer_name: z.string().nullable(),
-  buyer_tax_id: z.string().nullable(),
-  buyer_country: isoCountry,
-  buyer_region: z.string().nullable(),
+    // Buyer -------------------------------------------------------------------
+    buyer_name: z.string().nullable(),
+    buyer_tax_id: z.string().nullable(),
+    buyer_country: isoCountry,
+    buyer_region: z.string().nullable(),
 
-  // Procedure ---------------------------------------------------------------
-  procedure_type: z.string().nullable(),
-  modality_code: z.number().int().nullable(),
+    // Procedure ---------------------------------------------------------------
+    procedure_type: z.string().nullable(),
+    modality_code: z.number().int().nullable(),
 
-  // Classification ----------------------------------------------------------
-  cpv_codes: z.array(z.string()),
-  catmat_codes: z.array(z.string()),
+    // Classification ----------------------------------------------------------
+    cpv_codes: z.array(z.string()),
+    catmat_codes: z.array(z.string()),
 
-  // Money -------------------------------------------------------------------
-  value_amount: decimalString.nullable(),
-  value_currency: isoCurrency.nullable(),
-  value_is_secret: z.boolean(),
+    // Money -------------------------------------------------------------------
+    value_amount: decimalString.nullable(),
+    value_currency: isoCurrency.nullable(),
+    value_is_secret: z.boolean(),
 
-  // Timeline (UTC) ----------------------------------------------------------
-  published_at: z.string().datetime({ offset: true }).nullable(),
-  opening_at: z.string().datetime({ offset: true }).nullable(),
-  deadline_at: z.string().datetime({ offset: true }).nullable(),
+    // Timeline (UTC) ----------------------------------------------------------
+    published_at: z.string().datetime({ offset: true }).nullable(),
+    opening_at: z.string().datetime({ offset: true }).nullable(),
+    deadline_at: z.string().datetime({ offset: true }).nullable(),
 
-  // State -------------------------------------------------------------------
-  status: z.enum(TENDER_STATUSES),
-  language: isoLanguage.nullable(),
-  agreement_flag: z.enum(AGREEMENT_FLAGS).nullable(),
+    // State -------------------------------------------------------------------
+    status: z.enum(TENDER_STATUSES),
+    language: isoLanguage.nullable(),
+    agreement_flag: z.enum(AGREEMENT_FLAGS).nullable(),
 
-  // Provenance --------------------------------------------------------------
-  raw: z.record(z.string(), z.unknown()),
-  ingested_at: z.string().datetime({ offset: true }),
-  updated_at: z.string().datetime({ offset: true }),
-});
+    // Provenance --------------------------------------------------------------
+    raw: z.record(z.string(), z.unknown()),
+    ingested_at: z.string().datetime({ offset: true }),
+    updated_at: z.string().datetime({ offset: true }),
+  })
+  .strict();
 
 export type UnifiedTender = z.infer<typeof UnifiedTender>;

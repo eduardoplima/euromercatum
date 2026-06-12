@@ -37,4 +37,19 @@ describe("UnifiedTender (zod)", () => {
     const broken = { ...tedSample, value_currency: "EURO" };
     expect(() => UnifiedTender.parse(broken)).toThrow();
   });
+
+  it("rejects a naive datetime (no timezone offset) in published_at", () => {
+    const broken = { ...tedSample, published_at: "2026-06-11T00:00:00" };
+    expect(() => UnifiedTender.parse(broken)).toThrow();
+  });
+
+  it("rejects value_amount in scientific notation (1.2e5)", () => {
+    const broken = { ...tedSample, value_amount: "1.2e5" };
+    expect(() => UnifiedTender.parse(broken)).toThrow();
+  });
+
+  it("rejects an object with an unknown extra field", () => {
+    const broken = { ...tedSample, unknown_extra_field: "should fail" };
+    expect(() => UnifiedTender.parse(broken)).toThrow();
+  });
 });

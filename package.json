@@ -10,7 +10,8 @@
     "typecheck": "pnpm -r typecheck",
     "db:migrate": "dbmate up",
     "db:rollback": "dbmate rollback",
-    "db:new": "dbmate new"
+    "db:new": "dbmate new",
+    "test:py": "cd pipelines && uv run pytest"
   },
   "devDependencies": {
     "dbmate": "^2.33.0"
